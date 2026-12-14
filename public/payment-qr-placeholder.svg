@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="title desc">
+  <title id="title">Payment QR placeholder</title>
+  <desc id="desc">A decorative non-functional QR-style pattern with a visible demo label.</desc>
+  <rect width="240" height="240" rx="14" fill="#fffdf8"/>
+  <g fill="#4a0f1e">
+    <path d="M18 18h58v58H18zm10 10v38h38V28zM164 18h58v58h-58zm10 10v38h38V28zM18 164h58v58H18zm10 10v38h38v-38z" fill-rule="evenodd"/>
+    <path d="M38 38h18v18H38zm146 0h18v18h-18zM38 184h18v18H38z"/>
+    <path d="M88 18h12v12H88zm22 0h12v12h-12zm22 0h12v12h-12zM88 40h12v12H88zm34 0h12v12h-12zm22 0h12v12h-12zM88 62h12v12H88zm22 0h12v12h-12zm44 0h12v12h-12zM18 88h12v12H18zm22 0h12v12H40zm22 0h12v12H62zm22 0h12v12H84zm34 0h12v12h-12zm22 0h12v12h-12zm34 0h12v12h-12zm22 0h12v12h-12zM18 110h12v12H18zm34 0h12v12H52zm44 0h12v12H96zm22 0h12v12h-12zm44 0h12v12h-12zm22 0h12v12h-12zm22 0h12v12h-12zM40 132h12v12H40zm22 0h12v12H62zm34 0h12v12H96zm34 0h12v12h-12zm22 0h12v12h-12zm34 0h12v12h-12zM88 154h12v12H88zm22 0h12v12h-12zm22 0h12v12h-12zm34 0h12v12h-12zm22 0h12v12h-12zM88 176h12v12H88zm34 0h12v12h-12zm44 0h12v12h-12zm22 0h12v12h-12zM88 198h12v12H88zm22 0h12v12h-12zm44 0h12v12h-12zm34 0h12v12h-12zM88 220h12v12H88zm44 0h12v12h-12zm22 0h12v12h-12z"/>
+  </g>
+  <rect x="65" y="96" width="110" height="48" rx="8" fill="#e3b04b" stroke="#4a0f1e" stroke-width="3"/>
+  <text x="120" y="116" text-anchor="middle" fill="#4a0f1e" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">DEMO</text>
+  <text x="120" y="133" text-anchor="middle" fill="#4a0f1e" font-family="Arial,sans-serif" font-size="10" font-weight="700">NOT PAYABLE</text>
+</svg>

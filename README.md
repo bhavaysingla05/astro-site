@@ -17,11 +17,9 @@ With `payment.manual.enabled: true` (default in this version) clients pay by QR/
 
 ## 2. Make it yours (5 minutes)
 
-Edit **`config.json`** — no coding needed:
-- `site.name`, `phone`, `email`, `whatsapp` (country code + number, no `+`, e.g. `919876543210`)
-- `about` paragraphs, `yearsExperience` (e.g. `25`; leave `null` to hide)
-- `services`: names, duration (`minutes`), `price` in rupees
-- `faqs`, `testimonials` (add only real client words — the section stays hidden while the list is empty)
+Edit **`config.json`** for contact details, payment settings and policies. Edit
+**`public/site-content.json`** for the static site copy, consultation services and prices, traditions
+and FAQs. Add only real client words to `testimonials`.
 
 Add his photo as **`public/photo.jpg`** (square works best).
 Set his working hours and holidays in the **Admin → Availability** tab.
@@ -69,11 +67,27 @@ The site supports clients paying straight to your father's Paytm/UPI/bank accoun
 Tip: showing a full bank account number on a public website can attract spam/fraud attempts.
 The QR + UPI ID alone is usually enough; delete `accountNumber` from the config to hide the bank block.
 
-## 4. Firebase Hosting (static site for now)
+## Static consultation content
+
+Consultation names, descriptions, prices, traditions and FAQs are served from
+`public/site-content.json`; the public site does not need `/api/config` to display them.
+
+## Google Calendar bookings (no custom backend)
+
+Create one Google Calendar appointment schedule for each consultation duration and set its
+availability. Google Calendar's booking page checks the calendar for conflicts and adds an event when
+someone books. Add each public booking page URL to `calendarBookingPages` in `public/site-content.json`:
+`consult-30` for the 30-minute consultation and `consult-60` for the 60-minute consultation. Some
+Google accounts require an eligible paid plan to create multiple booking pages.
+
+The current payment confirmation form collects the client's UTR and receipt after booking. Google
+Forms file-upload questions require the client to sign in to a Google account. The form provider may
+be changed later without changing the Calendar booking setup.
+
+## 4. Firebase Hosting (static site)
 
 The GitHub Actions workflow deploys the files in `public/` to Firebase Hosting when code is pushed
-to `dev`. This publishes the pages only: booking, payment, and admin API requests still need the
-Node backend and persistent database described below.
+to `dev`. This publishes the static pages only; it does not deploy the Node API or its admin tools.
 
 Before the workflow can deploy, configure these in the GitHub repository under **Settings → Secrets
 and variables → Actions**:
@@ -83,22 +97,28 @@ and variables → Actions**:
   workflow as `shri-ram-international-gurukul`.
 
 Firebase's [GitHub Actions setup guide](https://firebase.google.com/docs/hosting/github-integration)
-describes creating the deployment service account and secret.
+describes creating the deployment service account and secret. For a manual deployment, run
+`firebase login` once and then `firebase deploy --only hosting` from the project directory. Confirm
+the Firebase project/site target before deploying.
 
-## 5. Run the complete app online
+## 5. Run the Node app online (optional)
 
-It needs a host that runs Node.js. Easy options: **Render**, **Railway**, **Fly.io** or a small VPS.
+The original Node server and `/admin` tools can be hosted on a service that runs Node.js, such as
+Render, Railway, Fly.io or a VPS:
 - Start command: `node server.js`
 - Set the environment variables from `.env` in the host's settings.
-- **Important:** bookings are stored in `data/db.json`. Attach a persistent disk/volume and point
-  `DATA_DIR` at it, otherwise bookings can be lost on redeploy. Back this file up regularly.
-- Use HTTPS (hosts above give it free) and connect your own domain name.
+- Bookings are stored in `data/db.json`. Attach a persistent disk/volume and point `DATA_DIR` at it,
+  or bookings can be lost on redeploy. Back this file up regularly.
+- Use HTTPS and connect your own domain.
+
+For the current static booking setup, Google Calendar manages appointment availability and bookings,
+and the payment form collects UTRs and receipts. The Node app's admin/API flow is separate.
 
 ## 6. Daily use
 
-- **/admin** → see upcoming bookings with birth details, tap **WhatsApp** or **Call**, mark done/cancel.
-- Block holidays and change hours under **Availability**.
-- Optional phone alerts: install the free *ntfy* app, subscribe to a secret topic, set `NTFY_TOPIC`.
+- Manage availability and appointments in Google Calendar.
+- Review UTRs and payment receipts in the payment form's responses and linked Google Sheet.
+- The `Calendar Bookings` tab is populated by the Apps Script calendar sync.
 
 ## How slots work
 - Slots start every 30 minutes (changeable) inside his working hours, in IST.
@@ -113,7 +133,7 @@ jurisdiction city, refund hours / charge %, refund days) and the pages update au
 They are standard-practice templates, not legal advice: please have a lawyer or CA review them once before launch.
 
 ## Things to review before launch
-- Prices and service names in `config.json` are examples.
+- Prices and service names in `public/site-content.json` are examples.
 - "Hora Shastra" is described generally — adjust the wording to match exactly what he practises.
 - Add a Privacy Policy and Terms/Refund page; Razorpay asks for these during KYC.
 - Do not promise guaranteed results in any text; the footer disclaimer is already included.

@@ -1,0 +1,100 @@
+{
+  "site": {
+    "name": "Arun Pathaania",
+    "title": "Astro Counsellor",
+    "tagline": "Lal Kitab · Vedic Jyotish · Hora Shastra",
+    "heroHeading": "Clarity from the stars, guidance for your life.",
+    "heroText": "Every consultation reads your chart through Lal Kitab, Vedic Jyotish and Hora Shastra together — for career, marriage, health, finances and the questions that keep you awake at night.",
+    "about": [
+      "For years, Arun Pathaania has guided families and individuals through important decisions using the classical texts of Indian astrology. His approach is practical: understand the chart honestly, explain it in simple language, and suggest remedies that are easy to follow.",
+      "Every consultation is private and personal. You will not receive a generic printout — your birth chart is studied for your specific questions.",
+      "In every session, all three systems are combined — Lal Kitab for practical remedies, Vedic Jyotish for the chart and timing, and Hora Shastra for the right moment to act — so you get one clear picture, not three separate opinions."
+    ],
+    "yearsExperience": null,
+    "timezoneNote": "All timings are in Indian Standard Time (IST)."
+  },
+  "traditions": [
+    {
+      "key": "lal-kitab",
+      "title": "Lal Kitab",
+      "hi": "लाल किताब",
+      "text": "A unique system known for its simple, practical upay (remedies). Lal Kitab looks at planetary debts (rin), blind planets and house placements to find the root of recurring obstacles."
+    },
+    {
+      "key": "vedic",
+      "title": "Vedic Jyotish",
+      "hi": "वैदिक ज्योतिष",
+      "text": "The classical Parashari method — birth chart (Kundli), divisions, Vimshottari Dasha and transits — to understand your nature, timing of events and life direction."
+    },
+    {
+      "key": "hora",
+      "title": "Hora Shastra",
+      "hi": "होरा शास्त्र",
+      "text": "Guidance from the Hora texts on timing: choosing auspicious moments (Muhurta) and answering a specific question from the time it is asked (Prashna)."
+    }
+  ],
+  "services": [
+    {
+      "id": "consult-30",
+      "name": "30-Minute Consultation",
+      "minutes": 30,
+      "price": 2100,
+      "blurb": "A focused session for your most pressing question. Your chart is read through Lal Kitab, Vedic Jyotish and Hora Shastra together.",
+      "points": [
+        "Lal Kitab + Vedic + Hora combined",
+        "One or two key questions answered",
+        "Practical remedies (upay)"
+      ]
+    },
+    {
+      "id": "consult-60",
+      "name": "60-Minute Detailed Consultation",
+      "minutes": 60,
+      "price": 5100,
+      "blurb": "An in-depth reading with all three systems combined, with time for every question you have.",
+      "points": [
+        "Lal Kitab + Vedic + Hora combined",
+        "Career, marriage, health & finance",
+        "Full remedies plan and timing guidance"
+      ]
+    }
+  ],
+  "calendarBookingPages": {
+    "consult-30": "https://calendar.app.google/3M2NPPDW3TL8daHH6",
+    "consult-60": ""
+  },
+  "calendarBookingEmbeds": {
+    "consult-30": "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0t3UVfp1v9tgTxisGFNeIxyX9T6XnOHUnIVQCmmV-nT05pH0fuhTyEOaE-SXDquxSCk-reyfNz?gv=true",
+    "consult-60": ""
+  },
+  "paymentConfirmationForm": "https://forms.gle/okoQQrFSci1AekJi6",
+  "modes": [
+    "Video call",
+    "Phone call",
+    "WhatsApp call"
+  ],
+  "faqs": [
+    {
+      "q": "What details do I need to share?",
+      "a": "Your date of birth, exact time of birth and place of birth. If you don't know the exact time, share what you know — we will discuss how to proceed."
+    },
+    {
+      "q": "How does the consultation take place?",
+      "a": "Choose video, phone or WhatsApp call while booking. Arun Pathaania will contact you on the number you provide at your booked time."
+    },
+    {
+      "q": "Can I reschedule or cancel?",
+      "a": "Yes. Message us on WhatsApp as early as you can. Cancel at least 24 hours before your slot for a full refund or a free reschedule. Please see our Cancellation & Refund Policy for the details."
+    },
+    {
+      "q": "Is my information private?",
+      "a": "Completely. Your birth details and the contents of your consultation are never shared with anyone."
+    },
+    {
+      "q": "Is the payment secure?",
+      "a": "Pay using the UPI QR shown after booking. Your slot is confirmed after the payment is verified. Never share your UPI PIN or OTP."
+    }
+  ],
+  "testimonials": [],
+  "disclaimer": "Astrology is a traditional guidance system and not a substitute for medical, legal or financial advice. Consultations are for guidance and personal reflection; no outcome is guaranteed."
+}

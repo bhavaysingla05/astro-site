@@ -75,7 +75,26 @@
   }
 
   // ---------- load ----------
-  fetch('/api/config').then((r) => r.json()).then((cfg) => { C = cfg; init(); }).catch(() => {
+  async function loadSiteConfig() {
+    try {
+      const r = await fetch('/site-content.json');
+      if (!r.ok) throw new Error('Static site data unavailable');
+      C = Object.assign({}, await r.json(), {
+        demo: false,
+        razorpay: false,
+        manual: null,
+        maxAdvanceDays: 30,
+        staticOnly: true
+      });
+    } catch (staticError) {
+      // Keep the original API path as a fallback for deployments without the static data file.
+      const r = await fetch('/api/config');
+      if (!r.ok) throw staticError;
+      C = await r.json();
+    }
+    init();
+  }
+  loadSiteConfig().catch(() => {
     $('#panel').innerHTML = '<p class="err">Could not load the site data. Please refresh.</p>';
   });
 
@@ -107,9 +126,14 @@
     }
     $('#faqList').innerHTML = C.faqs.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('');
 
-    const wa = 'https://wa.me/' + s.whatsapp + '?text=' + encodeURIComponent('Namaste, I would like to know more about astrology consultations.');
-    $('#waFloat').href = wa;
-    $('#contact').innerHTML = `<h4>Contact</h4><a href="${wa}" target="_blank" rel="noopener">WhatsApp: ${esc(s.phone)}</a><a href="tel:${esc(s.phone.replace(/\s/g, ''))}">Call: ${esc(s.phone)}</a><a href="mailto:${esc(s.email)}">${esc(s.email)}</a><span>${esc(s.city)}</span>`;
+    if (s.whatsapp && s.phone && s.email) {
+      const wa = 'https://wa.me/' + s.whatsapp + '?text=' + encodeURIComponent('Namaste, I would like to know more about astrology consultations.');
+      $('#waFloat').href = wa;
+      $('#contact').innerHTML = `<h4>Contact</h4><a href="${wa}" target="_blank" rel="noopener">WhatsApp: ${esc(s.phone)}</a><a href="tel:${esc(s.phone.replace(/\s/g, ''))}">Call: ${esc(s.phone)}</a><a href="mailto:${esc(s.email)}">${esc(s.email)}</a><span>${esc(s.city || '')}</span>`;
+    } else {
+      $('#waFloat').hidden = true;
+      $('#contact').hidden = true;
+    }
 
     S.d.mode = C.modes[0];
     S.d.method = (C.razorpay || C.demo) ? 'online' : 'manual';
@@ -136,12 +160,60 @@
       clearTimeout(S.swapT); S.swapT = setTimeout(() => p.classList.remove('swap'), 1000);
       S.last = S.step;
     }
+    if (C.staticOnly) {
+      renderStaticBooking(p);
+      renderSummary();
+      return;
+    }
     if (S.step === 0) stepService(p);
     else if (S.step === 1) stepTime(p);
     else if (S.step === 2) stepDetails(p);
     else if (S.step === 3) stepPay(p);
     else stepDone(p);
     renderSummary();
+  }
+
+  function renderStaticBooking(p) {
+    $('#progress').hidden = false;
+    $('#progress').innerHTML = `<li class="${S.step === 0 ? 'on' : 'done'}">Consultation</li><li class="${S.step === 1 ? 'on' : S.step > 1 ? 'done' : ''}">Google Calendar</li><li class="${S.step === 2 ? 'on' : ''}">Payment confirmation</li>`;
+    const selected = S.service && C.services.find((v) => v.id === S.service.id);
+    if (S.step === 1) {
+      let embedUrl = selected && C.calendarBookingEmbeds && C.calendarBookingEmbeds[selected.id];
+      try {
+        const parsed = embedUrl && new URL(embedUrl);
+        embedUrl = parsed && parsed.protocol === 'https:' && parsed.hostname === 'calendar.google.com' && parsed.pathname.startsWith('/calendar/appointments/') ? parsed.href : '';
+      } catch (_) { embedUrl = ''; }
+      p.innerHTML = `<h3>Choose your date &amp; time</h3><p class="note">Select an available appointment in Google Calendar. It checks the calendar for conflicts when the booking is made. After you finish booking, continue to submit your payment details.</p>
+        ${embedUrl ? `<div class="calendar-embed"><iframe src="${esc(embedUrl)}" title="Book ${esc(selected.name)} in Google Calendar" width="100%" height="700" frameborder="0" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<p class="calendar-unavailable">${selected ? 'The Google Calendar booking page for this consultation has not been configured yet.' : 'Choose a consultation first.'}</p>`}
+        <div class="nav-btns calendar-actions"><button class="btn btn-line" id="static-back">← Back to consultations</button><button class="btn btn-maroon" id="static-payment" ${embedUrl ? '' : 'disabled'}>I booked my slot — continue to payment →</button></div>`;
+      $('#static-back').addEventListener('click', () => { S.step = 0; render(); });
+      $('#static-payment').addEventListener('click', () => { S.step = 2; render(); });
+      return;
+    }
+    if (S.step === 2) {
+      let formUrl = C.paymentConfirmationForm;
+      try {
+        const parsed = formUrl && new URL(formUrl);
+        formUrl = parsed && parsed.protocol === 'https:' && ['forms.gle', 'docs.google.com'].includes(parsed.hostname) ? parsed.href : '';
+      } catch (_) { formUrl = ''; }
+      p.innerHTML = `<h3>Payment confirmation</h3><p class="note">Submit the payment details and screenshot for your Calendar booking. Use the same name and email address that you used when booking.</p>
+        <div class="payment-qr-placeholder"><img src="/payment-qr-placeholder.svg" alt="Decorative QR placeholder; not a real payment code"><div><strong>Payment QR placeholder</strong><p>This is a sample image only. Do not scan or pay with it. The official UPI QR will be added here later.</p></div></div>
+        ${formUrl ? `<div class="form-embed"><iframe src="${esc(formUrl)}" title="Payment confirmation form" width="100%" height="1050" frameborder="0" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="note"><a href="${esc(formUrl)}" target="_blank" rel="noopener">If the form doesn’t load here, open it in a new tab.</a></p>` : '<p class="calendar-unavailable">The payment confirmation form has not been configured yet.</p>'}
+        <div class="nav-btns"><button class="btn btn-line" id="static-calendar-back">← Back to Google Calendar</button></div>`;
+      $('#static-calendar-back').addEventListener('click', () => { S.step = 1; render(); });
+      return;
+    }
+    p.innerHTML = `<h3>Choose your consultation</h3><div class="opt">${C.services.map((v) => `
+      <label><input type="radio" name="static-svc" value="${esc(v.id)}" ${selected && selected.id === v.id ? 'checked' : ''}>
+      <span class="t"><b>${esc(v.name)}</b><small>${dur(v.minutes)} · ${esc(v.blurb)}</small></span><span class="p">${inr(v.price)}</span></label>`).join('')}</div>
+      <p class="note">Select a consultation, then click “Choose date &amp; time” to view available slots in Google Calendar.</p>
+      <div class="nav-btns"><span></span><button class="btn btn-maroon" id="static-next" ${selected ? '' : 'disabled'}>Choose date &amp; time →</button></div>`;
+    p.querySelectorAll('input[name="static-svc"]').forEach((input) => input.addEventListener('change', () => {
+      S.service = C.services.find((v) => v.id === input.value) || null;
+      renderSummary();
+      renderStaticBooking(p);
+    }));
+    $('#static-next').addEventListener('click', () => { S.step = 1; render(); });
   }
 
   function renderSummary() {
