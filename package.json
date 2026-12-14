@@ -1,0 +1,12 @@
+{
+  "name": "astro-site",
+  "version": "1.0.0",
+  "description": "Astrologer booking site — Lal Kitab, Vedic Jyotish & Hora Shastra",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
