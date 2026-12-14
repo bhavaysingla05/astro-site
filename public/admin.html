@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Bookings</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  body{background:var(--cream-2)}
+  .bar{background:var(--maroon);color:#fff;padding:.9rem 0}
+  .bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+  .bar b{font-family:var(--serif);font-size:1.5rem}
+  .tabs{display:flex;gap:.5rem;margin:1.4rem 0;flex-wrap:wrap}
+  .tab{padding:.55rem 1.2rem;border-radius:999px;border:1.5px solid var(--maroon);background:transparent;color:var(--maroon);font:600 .95rem var(--sans);cursor:pointer;transition:.25s}
+  .tab.on{background:var(--maroon);color:#fff}
+  .tab .n{background:var(--saffron);color:#fff;border-radius:999px;padding:0 .5rem;margin-left:.3rem;font-size:.8rem}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1rem;animation:rise .5s var(--ease) both}
+  .login{max-width:360px;margin:12vh auto;text-align:center}
+  .login input{width:100%;margin:1rem 0;padding:.8rem;border:1.5px solid var(--line);border-radius:10px;font:inherit}
+  .bk{display:grid;grid-template-columns:150px 1fr auto;gap:1rem;align-items:start}
+  .bk.verify{border-left:5px solid var(--saffron);background:#fffaf0}
+  .bk .when b{display:block;font-family:var(--serif);font-size:1.5rem;color:var(--maroon);line-height:1.1}
+  .bk h4{margin:0;font-size:1.05rem}
+  .bk .meta{font-size:.9rem;color:var(--muted)}
+  .pill{display:inline-block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:.15rem .6rem;border-radius:999px;margin-left:.4rem}
+  .st-confirmed{background:#dff3e8;color:var(--ok)} .st-completed{background:#e7e7e7;color:#555} .st-cancelled{background:#fdecea;color:var(--err)} .st-pending{background:#fff3cd;color:#8a6500} .st-verifying{background:#ffe3c2;color:#a3540a}
+  .bk .acts{display:flex;flex-direction:column;gap:.4rem}
+  .day-row{display:grid;grid-template-columns:110px 1fr;gap:1rem;padding:.7rem 0;border-bottom:1px dashed var(--line);align-items:start}
+  .win{display:flex;gap:.4rem;align-items:center;margin-bottom:.4rem}
+  .win input{padding:.35rem;border:1.5px solid var(--line);border-radius:8px;font:inherit}
+  .x{background:none;border:0;color:var(--err);cursor:pointer;font-size:1.2rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+  .chip{background:var(--cream-2);padding:.2rem .7rem;border-radius:999px;font-size:.9rem}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  .grid3 label{font-size:.85rem;font-weight:600;color:var(--maroon)}
+  .grid3 input,.grid3 select{width:100%;padding:.55rem;border:1.5px solid var(--line);border-radius:8px;font:inherit}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:.7rem 1.4rem;border-radius:999px;z-index:99;animation:rise .4s var(--ease) both}
+  .toast.bad{background:var(--err)}
+  @media(max-width:720px){.bk{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.day-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+  const $=(s,r=document)=>r.querySelector(s);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+  const fmtDMY=d=>{const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:d};
+  const fmtDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'})+', '+fmtDMY(d);
+  const parseDMY=t=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(t||'').trim());if(!m)return'';const iso=m[3]+'-'+m[2]+'-'+m[1];const dt=new Date(iso+'T00:00:00Z');return(isNaN(dt)||dt.toISOString().slice(0,10)!==iso)?'':iso};
+  const fmtTime=t=>{const[h,m]=t.split(':').map(Number);return((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')};
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  let token=sessionStorage.getItem('adm')||'', tab='upcoming', data=null, settings=null;
+
+  async function api(path,opt={}){
+    const r=await fetch(path,Object.assign({headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}},opt));
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401&&path!=='/api/admin/login'){token='';sessionStorage.removeItem('adm');draw();throw new Error('auth')}
+    if(!r.ok)throw new Error(j.error||'Error');return j;
+  }
+  function toast(m,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+  function login(){
+    $('#app').innerHTML=`<div class="login card"><h2 style="font-size:2rem">Admin login</h2><input id="pw" type="password" placeholder="Password" autofocus><div class="err" id="e" hidden></div><button class="btn btn-maroon" id="go" style="width:100%">Sign in</button></div>`;
+    const go=async()=>{try{const j=await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('#pw').value})});token=j.token;sessionStorage.setItem('adm',token);draw()}catch(e){$('#e').hidden=false;$('#e').textContent=e.message}};
+    $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()};
+  }
+
+  async function draw(){
+    if(!token)return login();
+    let pend=0; try{ if(tab!=='avail'||true){ const d=await api('/api/admin/bookings'); data=d; pend=d.bookings.filter(b=>b.status==='verifying'||(b.status==='pending'&&b.method==='manual')).length; } }catch(e){ if(e.message==='auth')return }
+    $('#app').innerHTML=`<div class="bar"><div class="wrap"><b>Bookings dashboard</b><span><a href="/" style="margin-right:1rem">View site</a><a href="#" id="out">Sign out</a></span></div></div>
+      <div class="wrap"><div class="tabs"><button class="tab" data-t="upcoming">Upcoming</button><button class="tab" data-t="verify">Payments to verify${pend?`<span class="n">${pend}</span>`:''}</button><button class="tab" data-t="past">Past &amp; cancelled</button><button class="tab" data-t="avail">Availability</button></div><div id="body"></div></div>`;
+    $('#out').onclick=e=>{e.preventDefault();token='';sessionStorage.removeItem('adm');draw()};
+    document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('on',b.dataset.t===tab);b.onclick=()=>{tab=b.dataset.t;draw()}});
+    try{
+      if(tab==='avail'){settings=await api('/api/admin/settings');availability()}
+      else bookings();
+    }catch(e){if(e.message!=='auth')$('#body').innerHTML='<div class="err">'+esc(e.message)+'</div>'}
+  }
+
+  const isVerify=b=>b.status==='verifying'||(b.status==='pending'&&b.method==='manual');
+  function bookings(){
+    const today=data.today;
+    const ver=data.bookings.filter(isVerify);
+    const up=data.bookings.filter(b=>b.status==='confirmed'&&b.date>=today);
+    const past=data.bookings.filter(b=>!(b.status==='confirmed'&&b.date>=today)&&!isVerify(b)).reverse();
+    const list=tab==='upcoming'?up:tab==='verify'?ver:past;
+    const paidList=data.bookings.filter(b=>b.status==='confirmed'||b.status==='completed');
+    const paid=paidList.reduce((a,b)=>a+b.amount,0);
+    $('#body').innerHTML=`${data.demo?'<div class="demo-banner"><b>Demo mode</b> — payments are simulated.</div>':''}
+      <div class="card" style="display:flex;gap:2rem;flex-wrap:wrap"><div><small>Upcoming</small><div style="font:600 2rem var(--serif)">${up.length}</div></div><div><small>Payments to verify</small><div style="font:600 2rem var(--serif);color:var(--saffron)">${ver.length}</div></div><div><small>Paid bookings</small><div style="font:600 2rem var(--serif)">${paidList.length}</div></div><div><small>Total confirmed</small><div style="font:600 2rem var(--serif)">${inr(paid)}</div></div></div>`+
+      (tab==='verify'?'<div class="demo-banner" style="background:#fff8ec;border-color:var(--line);color:#5a4637">Check the screenshot on WhatsApp and the amount in your Paytm / bank app, then tap <b>Confirm payment</b>.</div>':'')+
+      (list.length?list.map(card).join(''):'<div class="card sum-empty">Nothing here yet.</div>');
+    document.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+      const [id,st]=b.dataset.act.split(':');
+      if(st==='cancelled'&&!confirm('Cancel this booking? If the client already paid, remember to refund them.'))return;
+      try{await api('/api/admin/bookings/'+id,{method:'PATCH',body:JSON.stringify({status:st})});toast('Updated ✓');draw()}catch(e){toast(e.message,true)}
+    });
+  }
+  function card(b){
+    const phone=b.phone.replace(/\D/g,'').replace(/^(\d{10})$/,'91$1');
+    const wa='https://wa.me/'+phone+'?text='+encodeURIComponent('Namaste '+b.name+', this is regarding your consultation on '+fmtDate(b.date)+' at '+fmtTime(b.time)+' IST.');
+    const v=isVerify(b);
+    return `<div class="card bk ${v?'verify':''}">
+      <div class="when"><b>${fmtDate(b.date)}</b>${fmtTime(b.time)} · ${b.minutes} min</div>
+      <div><h4>${esc(b.name)} <span class="pill st-${b.status}">${b.status==='verifying'?'verify payment':b.status}</span></h4>
+        <div class="meta"><b>${esc(b.serviceName)}</b> · ${esc(b.mode)} · <b>${inr(b.amount)}</b> · ${b.method==='manual'?'QR / bank':'Online'} · <code>${esc(b.id)}</code></div>
+        <div class="meta">📞 ${esc(b.phone)}${b.email?' · ✉ '+esc(b.email):''}</div>
+        <div class="meta">🎂 Born ${esc(fmtDMY(b.dob))}${b.tob?' at '+esc(b.tob):' (time unknown)'} · ${esc(b.pob)}</div>
+        ${b.notes?`<div class="meta" style="margin-top:.4rem;color:var(--ink)">“${esc(b.notes)}”</div>`:''}
+        ${b.utr?`<div class="meta">UTR given: <b>${esc(b.utr)}</b></div>`:''}
+        ${b.paymentId?`<div class="meta">Payment: ${esc(b.paymentId)}</div>`:''}</div>
+      <div class="acts"><a class="btn btn-maroon btn-sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a><a class="btn btn-line btn-sm" href="tel:${esc(b.phone)}">Call</a>
+        ${v?`<button class="btn btn-gold btn-sm" data-act="${b.id}:confirmed">Confirm payment</button>`:''}
+        ${b.status==='confirmed'?`<button class="btn btn-line btn-sm" data-act="${b.id}:completed">Mark done</button>`:''}
+        ${(b.status==='confirmed'||v)?`<button class="btn btn-line btn-sm" data-act="${b.id}:cancelled" style="color:var(--err);border-color:var(--err)">${v?'Reject':'Cancel'}</button>`:''}</div></div>`;
+  }
+
+  function availability(){
+    const s=settings;
+    $('#body').innerHTML=`<div class="card"><h3 style="font-size:1.6rem;margin-bottom:.8rem">Weekly working hours (IST)</h3>
+      ${[1,2,3,4,5,6,0].map(i=>`<div class="day-row"><b>${DAYS[i]}</b><div id="d${i}"></div></div>`).join('')}</div>
+      <div class="card"><h3 style="font-size:1.6rem;margin-bottom:.8rem">Block a date (holiday / travel)</h3>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap"><input type="text" id="bd" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" style="padding:.5rem;border:1.5px solid var(--line);border-radius:8px"><button class="btn btn-line btn-sm" id="addbd">Block this date</button></div>
+        <div class="chips" id="chips"></div></div>
+      <div class="card"><h3 style="font-size:1.6rem;margin-bottom:.8rem">Booking rules</h3>
+        <div class="grid3">
+          <div><label>Slot interval</label><select id="sm">${[15,30,60].map(n=>`<option ${s.slotMinutes===n?'selected':''} value="${n}">${n} minutes</option>`).join('')}</select></div>
+          <div><label>Minimum notice (minutes)</label><input id="lm" type="number" min="0" max="2880" value="${s.leadMinutes}"></div>
+          <div><label>Bookable days ahead</label><input id="ma" type="number" min="1" max="90" value="${s.maxAdvanceDays}"></div>
+        </div></div>
+      <button class="btn btn-maroon" id="save">Save changes</button>`;
+    const w=s.weekly;
+    const drawDay=i=>{
+      $('#d'+i).innerHTML=(w[i]||[]).map((x,k)=>`<div class="win"><input type="time" value="${x.start}" data-i="${i}" data-k="${k}" data-f="start"> to <input type="time" value="${x.end}" data-i="${i}" data-k="${k}" data-f="end"><button class="x" data-rm="${i}:${k}" title="Remove">✕</button></div>`).join('')+`<button class="btn btn-line btn-sm" data-add="${i}">+ Add hours</button>${(w[i]||[]).length?'':' <span class="sum-empty">Closed</span>'}`;
+      $('#d'+i).querySelectorAll('input').forEach(inp=>inp.onchange=()=>{w[i][+inp.dataset.k][inp.dataset.f]=inp.value});
+      $('#d'+i).querySelector('[data-add]').onclick=()=>{w[i]=w[i]||[];w[i].push({start:'10:00',end:'13:00'});drawDay(i)};
+      $('#d'+i).querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{w[i].splice(+b.dataset.rm.split(':')[1],1);drawDay(i)});
+    };
+    for(let i=0;i<7;i++)drawDay(i);
+    const chips=()=>{$('#chips').innerHTML=s.blockedDates.length?s.blockedDates.map(d=>`<span class="chip">${fmtDate(d)} <button class="x" data-d="${d}" style="font-size:.9rem">✕</button></span>`).join(''):'<span class="sum-empty">No blocked dates.</span>';
+      $('#chips').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{s.blockedDates=s.blockedDates.filter(x=>x!==b.dataset.d);chips()})};chips();
+    $('#addbd').onclick=()=>{const v=parseDMY($('#bd').value);if(!v){toast('Enter the date as DD/MM/YYYY',true);return}$('#bd').value='';if(v&&!s.blockedDates.includes(v)){s.blockedDates.push(v);s.blockedDates.sort();chips()}};
+    $('#save').onclick=async()=>{
+      s.slotMinutes=+$('#sm').value;s.leadMinutes=+$('#lm').value;s.maxAdvanceDays=+$('#ma').value;
+      await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(s)});toast('Saved ✓');
+    };
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
