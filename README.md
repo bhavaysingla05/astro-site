@@ -69,7 +69,23 @@ The site supports clients paying straight to your father's Paytm/UPI/bank accoun
 Tip: showing a full bank account number on a public website can attract spam/fraud attempts.
 The QR + UPI ID alone is usually enough; delete `accountNumber` from the config to hide the bank block.
 
-## 4. Put it online
+## 4. Firebase Hosting (static site for now)
+
+The GitHub Actions workflow deploys the files in `public/` to Firebase Hosting when code is pushed
+to `dev`. This publishes the pages only: booking, payment, and admin API requests still need the
+Node backend and persistent database described below.
+
+Before the workflow can deploy, configure these in the GitHub repository under **Settings → Secrets
+and variables → Actions**:
+
+- Repository secret `FIREBASE_SERVICE_ACCOUNT_SHRI_RAM_INTERNATIONAL_GURUKUL`: the JSON key for a
+  service account with permission to deploy Firebase Hosting. The project ID is configured in the
+  workflow as `shri-ram-international-gurukul`.
+
+Firebase's [GitHub Actions setup guide](https://firebase.google.com/docs/hosting/github-integration)
+describes creating the deployment service account and secret.
+
+## 5. Run the complete app online
 
 It needs a host that runs Node.js. Easy options: **Render**, **Railway**, **Fly.io** or a small VPS.
 - Start command: `node server.js`
@@ -78,7 +94,7 @@ It needs a host that runs Node.js. Easy options: **Render**, **Railway**, **Fly.
   `DATA_DIR` at it, otherwise bookings can be lost on redeploy. Back this file up regularly.
 - Use HTTPS (hosts above give it free) and connect your own domain name.
 
-## 5. Daily use
+## 6. Daily use
 
 - **/admin** → see upcoming bookings with birth details, tap **WhatsApp** or **Call**, mark done/cancel.
 - Block holidays and change hours under **Availability**.
